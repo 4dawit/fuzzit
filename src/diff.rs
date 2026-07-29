@@ -3,7 +3,7 @@
 use color_eyre::eyre::Result;
 use ratatui::{
     DefaultTerminal, Frame,
-    crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers},
     layout::{Constraint, Layout, Rect},
     style::{Color, Modifier, Style, Stylize},
     symbols::border,
@@ -17,8 +17,8 @@ use ratatui::{
 use crate::git_data::GitData;
 
 const KEYBINDS: [&str; 2] = [
-    "(↑/k) move up | (↓/j) move down | (←/h) move left | (→/l) move right",
-    "(g/G) to go top/bottom | (Esc/q) quit",
+    "(↑/k) line up | (↓/j) line down | (←/h) left | (→/l) right",
+    "(PgUp/C-↑) page up | (PgDn/C-↓) page down | (g) top | (G) bottom | (Esc/q) quit",
 ];
 
 #[derive(Debug)]
@@ -26,6 +26,7 @@ pub struct App {
     state: ListState,
     diff_scroll: u16,
     max_diff_scroll: u16,
+    diff_preview_height: u16,
     focused_window: FocusedWindow,
     base_path: String,
     items: Vec<(String, GitData)>,
@@ -43,6 +44,7 @@ impl App {
             state: ListState::default().with_selected(Some(0)),
             diff_scroll: 0,
             max_diff_scroll: 0,
+            diff_preview_height: 0,
             focused_window: FocusedWindow::PathList,
             base_path,
             items: git_data,
@@ -56,7 +58,7 @@ impl App {
                 self.diff_scroll = 0; // Reset diff scroll when changing selection
             }
             FocusedWindow::DiffPreview => {
-                self.diff_scroll = self.diff_scroll.saturating_add(1);
+                self.diff_scroll = self.diff_scroll.saturating_add(1).min(self.max_diff_scroll);
             }
         }
     }
@@ -97,6 +99,29 @@ impl App {
         }
     }
 
+    fn page_up(&mut self) {
+        match self.focused_window {
+            FocusedWindow::PathList => self.select_first(),
+            FocusedWindow::DiffPreview => {
+                let page_size = self.diff_preview_height.max(1);
+                self.diff_scroll = self.diff_scroll.saturating_sub(page_size);
+            }
+        }
+    }
+
+    fn page_down(&mut self) {
+        match self.focused_window {
+            FocusedWindow::PathList => self.select_last(),
+            FocusedWindow::DiffPreview => {
+                let page_size = self.diff_preview_height.max(1);
+                self.diff_scroll = self
+                    .diff_scroll
+                    .saturating_add(page_size)
+                    .min(self.max_diff_scroll);
+            }
+        }
+    }
+
     fn hover_path_list(&mut self) {
         self.focused_window = FocusedWindow::PathList;
     }
@@ -114,12 +139,16 @@ impl App {
             {
                 match event.code {
                     KeyCode::Char('q') | KeyCode::Esc => return Ok(()),
+                    KeyCode::Up if event.modifiers == KeyModifiers::CONTROL => self.page_up(),
+                    KeyCode::Down if event.modifiers == KeyModifiers::CONTROL => self.page_down(),
                     KeyCode::Char('j') | KeyCode::Down => self.select_next(),
                     KeyCode::Char('k') | KeyCode::Up => self.select_previous(),
                     KeyCode::Char('h') | KeyCode::Left => self.hover_path_list(),
                     KeyCode::Char('l') | KeyCode::Right => self.hover_diff_preview(),
-                    KeyCode::Char('g') | KeyCode::PageUp => self.select_first(),
-                    KeyCode::Char('G') | KeyCode::PageDown => self.select_last(),
+                    KeyCode::Char('g') => self.select_first(),
+                    KeyCode::Char('G') => self.select_last(),
+                    KeyCode::PageUp => self.page_up(),
+                    KeyCode::PageDown => self.page_down(),
                     _ => {}
                 }
             }
@@ -216,6 +245,7 @@ impl App {
     }
 
     fn render_diff_window(&mut self, frame: &mut Frame<'_>, area: Rect) {
+        self.diff_preview_height = area.height.saturating_sub(2);
         let diff_str = if let Some(i) = self.state.selected() {
             self.max_diff_scroll = self.items[i].1.diff.lines().count() as u16;
             &self.items[i].1.diff
