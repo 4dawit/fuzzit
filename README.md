@@ -10,7 +10,7 @@ Rich diff previews and status listed in TUI:
 fuzzit
 ```
 
-![fuzzit](https://raw.githubusercontent.com/dawitalemu4/fuzzit/main/assets/tui.gif)
+![fuzzit](https://raw.githubusercontent.com/4dawit/fuzzit/main/assets/tui.gif)
 
 -----
 
@@ -19,7 +19,7 @@ Simple list of one-line status summaries:
 fuzzit --status
 ```
 
-![fuzzit --status](https://raw.githubusercontent.com/dawitalemu4/fuzzit/main/assets/status.png)
+![fuzzit --status](https://raw.githubusercontent.com/4dawit/fuzzit/main/assets/status.png)
 
 -----
 
@@ -39,7 +39,7 @@ cargo install fuzzit
 or 
 
 ```sh
-curl -L https://github.com/dawitalemu4/fuzzit/releases/download/1.0.3/fuzzit_1.0.3_windows_x86_64.zip
+curl -L https://github.com/4dawit/fuzzit/releases/download/1.0.3/fuzzit_1.0.3_windows_x86_64.zip
 ```
 
 > Add your dev folder as `FUZZIT_BASE_PATH` to your environment (ex: `export FUZZIT_BASE_PATH="~/dev"` in ~/.zshrc)
@@ -53,4 +53,4 @@ curl -L https://github.com/dawitalemu4/fuzzit/releases/download/1.0.3/fuzzit_1.0
 
 ## License
 
-This project is licensed under the Creative Commons Attribution-NonCommercial 4.0 International Public License - see the [LICENSE.txt](https://github.com/dawitalemu4/fuzzit/blob/main/LICENSE.txt).
+This project is licensed under the Creative Commons Attribution-NonCommercial 4.0 International Public License - see the [LICENSE.txt](https://github.com/4dawit/fuzzit/blob/main/LICENSE.txt).
